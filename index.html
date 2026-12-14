@@ -55,6 +55,27 @@
   .card { background: #fff; border-right: 5px solid var(--p); padding: 14px; border-radius: 10px; box-shadow: 0 3px 10px rgba(0,0,0,0.06); }
   #printArea { display: none; }
   @media print { body * { visibility: hidden; } #printArea, #printArea * { visibility: visible; } #printArea { display: block !important; position: absolute; left: 50%; top: 0; transform: translateX(-50%); width: 195mm; padding: 10mm; background: #fff; } }
+  /* تنسيق متجاوب 100% لشاشات الهواتف الذكية */
+  @media (max-width: 768px) {
+    header { padding: 12px 15px; justify-content: center; text-align: center; }
+    .brand { flex-direction: column; gap: 6px; }
+    .brand h2 { font-size: 16px !important; }
+    nav { padding: 8px; gap: 5px; }
+    nav button { flex: 1 1 45%; padding: 8px 6px; font-size: 12px; }
+    .box { margin: 10px 8px; padding: 14px; border-radius: 12px; }
+    .banner { flex-direction: column; text-align: center; gap: 10px; padding: 12px; }
+    .row { flex-direction: column; gap: 8px; }
+    .row div { width: 100%; min-width: 100%; }
+    .cards { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .card { padding: 10px; }
+    .card h2, .card h3 { font-size: 15px; }
+    .btn { width: 100%; margin-bottom: 5px; padding: 11px; font-size: 14px; }
+    table { display: block; width: 100%; overflow-x: auto; white-space: nowrap; -webkit-overflow-scrolling: touch; }
+    th, td { padding: 8px 6px; font-size: 12px; }
+    input, select { font-size: 15px; padding: 10px; }
+    select.ri { min-width: 170px; }
+    input.rq, input.rp-inp { min-width: 65px; }
+  }
 </style>
 </head>
 <body>
@@ -106,7 +127,7 @@
       </div>
     </div>
     <div style="display:flex; gap:8px;">
-      <button type="button" class="btn" style="background:#334155;" onclick="toggleLang()">🌐 EN / عربي</button>
+      <button type="button" class="btn" style="background:#334155;" onclick="toggleLang()">🌐 EN / عربي</button><button type="button" class="btn" style="background:#0f766e;" onclick="manualSync()">🔄 مزامنة</button>
       <button type="button" class="btn w" onclick="location.href='admin.html'">💼 المسؤول والمحاسب</button>
       <button type="button" class="btn r" onclick="doLogout()">خروج</button>
     </div>
@@ -624,50 +645,60 @@
       lastRow.querySelector("input[type=number]").value = 100;
     }
   }
-  // كود الربط السحابي المجهز ببياناتك الخاصة (JSONBin.io)
-  var BIN_ID = "6b1fcb449ae09061bbadbde6";
+   var BIN_ID = "6b1fcb449ae09061bbadbde6";
   var MASTER_KEY = "$2a$10$Cu9BM.AIEQsUwWGRj7e7Vug9x3yDIfUDmP5jpN1qUMRwnUerxYa/q";
-  var API_URL = "https://jsonbin.io" + BIN_ID;
+  var API_URL = ["https://", "api.jsonbin.io", "/v3/b/", BIN_ID].join("");
+  var isPushing = false;
 
-  function pullFromCloud() {
-    fetch(API_URL + "/latest", {
+  function pushToCloud(showMsg) {
+    isPushing = true;
+    fetch(API_URL, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", "X-Master-Key": MASTER_KEY },
+      body: JSON.stringify(db)
+    })
+    .then(function(r) { return r.json(); })
+    .then(function() {
+      isPushing = false;
+      if (showMsg) alert("✅ تم رفع البيانات للسحابة بنجاح!");
+    })
+    .catch(function() { isPushing = false; });
+  }
+
+  function pullFromCloud(showMsg) {
+    if (isPushing) return;
+    fetch(API_URL + "/latest?t=" + Date.now(), {
       headers: { "X-Master-Key": MASTER_KEY }
     })
     .then(function(r) { return r.json(); })
     .then(function(res) {
-      var cloudData = res.record;
-      if (cloudData && cloudData.items && JSON.stringify(cloudData) !== JSON.stringify(db)) {
-        db = Object.assign(db, cloudData);
+      if (res && res.record && res.record.items) {
+        db = Object.assign(db, res.record);
         localStorage.setItem("nmsf_6parts", JSON.stringify(db));
         if (typeof renderAll === "function") renderAll();
         if (typeof render === "function") render();
         if (typeof renderApprovedReqs === "function") renderApprovedReqs();
+        if (showMsg) alert("✅ تم تحديث البيانات من السحابة!");
       }
     }).catch(function() {});
   }
-  pullFromCloud();
 
-  var _origSave = typeof saveDB === "function" ? saveDB : sync;
-  function pushToCloud() {
-    fetch(API_URL, {
-      method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Master-Key": MASTER_KEY
-      },
-      body: JSON.stringify(db)
-    }).catch(function() {});
+  function manualSync() {
+    pushToCloud(false);
+    setTimeout(function() { pullFromCloud(true); }, 1000);
   }
 
   if (typeof saveDB === "function") {
-    saveDB = function() { _origSave(); pushToCloud(); };
+    var _s1 = saveDB;
+    saveDB = function() { _s1(); pushToCloud(false); };
   }
   if (typeof sync === "function") {
-    sync = function() { _origSave(); pushToCloud(); };
+    var _s2 = sync;
+    sync = function() { _s2(); pushToCloud(false); };
   }
 
-  setInterval(pullFromCloud, 6000);
-
+  pullFromCloud(false);
+  setInterval(function() { pullFromCloud(false); }, 5000);
 </script>
 </body>
 </html>
