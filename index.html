@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>نظام الصيدلية - الصندوق القومي للإمدادات الطبية</title>
+<style>
+  :root { --p: #006837; --s: #004a99; --bg: #eef2f5; }
+  * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Arial, sans-serif; }
+  body { margin: 0; background: var(--bg); color: #1e293b; min-height: 100vh; }
+  body::before {
+    content: ""; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    width: 380px; height: 380px; background: url('logo.png') no-repeat center/contain;
+    opacity: 0.06; pointer-events: none; z-index: 0;
+  }
+  #loginBox {
+    position: fixed; inset: 0;
+    background: linear-gradient(135deg, rgba(0,77,41,0.92), rgba(0,51,102,0.92)), url('images.jpg') center/cover;
+    display: flex; justify-content: center; align-items: center; z-index: 9999; padding: 15px;
+  }
+  .card-login {
+    background: rgba(255,255,255,0.97); padding: 26px; border-radius: 18px; width: 400px; max-width: 95vw;
+    text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+  }
+  .login-imgs { display: flex; justify-content: center; gap: 14px; margin-bottom: 10px; }
+  .login-imgs img { width: 68px; height: 68px; object-fit: cover; border-radius: 50%; border: 3px solid var(--p); background: #fff; }
+  .card-login input { width: 100%; padding: 10px; margin: 6px 0; border: 1px solid #cbd5e1; border-radius: 9px; text-align: center; font-size: 14px; background: #f8fafc; }
+  .card-login button { width: 100%; padding: 11px; color: #fff; border: none; border-radius: 9px; font-size: 14px; font-weight: bold; cursor: pointer; margin-top: 6px; }
+  #mainApp { display: none; position: relative; z-index: 1; }
+  header {
+    background: linear-gradient(135deg, var(--p), var(--s)); color: #fff;
+    padding: 14px 25px; display: flex; justify-content: space-between; align-items: center;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.15); flex-wrap: wrap; gap: 10px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand img { width: 52px; height: 52px; background: #fff; border-radius: 50%; padding: 3px; object-fit: contain; }
+  nav { background: #fff; padding: 10px; display: flex; gap: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); flex-wrap: wrap; justify-content: center; }
+  nav button { padding: 9px 14px; border: 1px solid #cbd5e1; background: #fff; color: #334155; border-radius: 9px; cursor: pointer; font-weight: bold; font-size: 13px; }
+  nav button.active { background: var(--p); color: #fff; border-color: transparent; }
+  .box { max-width: 1180px; margin: 20px auto; background: rgba(255,255,255,0.97); padding: 22px; border-radius: 16px; box-shadow: 0 8px 25px rgba(0,0,0,0.07); }
+  .tab { display: none; } .tab.active { display: block; }
+  .banner { display: flex; align-items: center; justify-content: space-between; background: linear-gradient(90deg, #f0fdf4, #eff6ff); padding: 12px 18px; border-radius: 12px; margin-bottom: 15px; border: 1px solid #dcfce7; }
+  .banner img { width: 58px; height: 58px; object-fit: cover; border-radius: 10px; border: 2px solid #fff; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+  .row div { flex: 1; min-width: 140px; }
+  label { display: block; margin-bottom: 4px; font-weight: bold; font-size: 13px; color: #475569; }
+  input, select { width: 100%; padding: 9px; border: 1px solid #cbd5e1; border-radius: 8px; background: #f8fafc; }
+  .btn { padding: 9px 15px; border: none; border-radius: 8px; color: #fff; cursor: pointer; font-weight: bold; font-size: 13px; }
+  .g { background: #006837; } .b { background: #004a99; } .r { background: #dc2626; } .w { background: #f59e0b; color: #000; }
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; background: #fff; }
+  th, td { border: 1px solid #e2e8f0; padding: 8px; text-align: center; font-size: 13px; }
+  th { background: #f1f5f9; font-weight: bold; }
+  .low td { background: #fee2e2; color: #b91c1c; font-weight: bold; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 15px; }
+  .card { background: #fff; border-right: 5px solid var(--p); padding: 14px; border-radius: 10px; box-shadow: 0 3px 10px rgba(0,0,0,0.06); }
+  #printArea { display: none; }
+  @media print { body * { visibility: hidden; } #printArea, #printArea * { visibility: visible; } #printArea { display: block !important; position: absolute; left: 50%; top: 0; transform: translateX(-50%); width: 195mm; padding: 10mm; background: #fff; } }
+</style>
+</head>
+<body>
+<div id="loginBox">
+  <div class="card-login">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+      <button type="button" onclick="toggleLang()" style="width:auto; margin:0; padding:4px 10px; background:#334155; font-size:12px;">🌐 EN / عربي</button>
+      <span style="font-size:12px; color:#64748b; font-weight:bold;">NMSF Sudan</span>
+    </div>
+    <div style="background:#e2e8f0; border-radius:25px; padding:4px; display:flex; margin-bottom:12px;">
+      <button type="button" id="swPharm" onclick="switchLoginMode('pharm')" style="flex:1; margin:0; padding:7px; border-radius:20px; background:#006837; color:#fff;">💊 الصيدلي</button>
+      <button type="button" id="swAdmin" onclick="switchLoginMode('admin')" style="flex:1; margin:0; padding:7px; border-radius:20px; background:transparent; color:#475569;">🔐 المسؤول</button>
+    </div>
+    <div class="login-imgs"><img src="logo.png"><img src="images.jpg"></div>
+    <h2 id="loginTitle" style="color:#006837; margin:4px 0; font-size:18px;">صيدلية مستشفى النساء والتوليد</h2>
+
+    <div id="formPharm">
+      <input type="text" id="uName" value="admin" placeholder="اسم المستخدم">
+      <input type="password" id="uPass" value="1234" placeholder="كلمة المرور">
+      <button type="button" style="background:#006837;" onclick="doLogin()">🔐 دخول الصيدلية</button>
+      <button type="button" style="background:#004a99;" onclick="quickLogin()">⚡ دخول سريع (0825)</button>
+      <div style="margin-top:10px;"><a href="javascript:void(0)" onclick="switchLoginMode('reg')" style="color:#004a99; font-weight:bold; font-size:13px;">➕ تسجيل صيدلي جديد</a></div>
+    </div>
+
+    <div id="formAdmin" style="display:none;">
+      <input type="text" id="admLoginUser" value="admin" placeholder="مستخدم المسؤول">
+      <input type="password" id="admLoginPass" placeholder="كلمة سر المسؤول (0825)">
+      <button type="button" style="background:#004a99;" onclick="doAdminLogin()">💼 فتح لوحة المسؤول</button>
+    </div>
+
+    <div id="formReg" style="display:none; text-align:right;">
+      <input type="text" id="regName" placeholder="الاسم الكامل للصيدلي">
+      <input type="text" id="regOrg" placeholder="اسم المؤسسة">
+      <input type="tel" id="regPhone" placeholder="رقم الهاتف">
+      <input type="text" id="regNatId" placeholder="الرقم الوطني">
+      <div style="display:flex; gap:6px;"><input type="text" id="regUser" placeholder="اليوزر"><input type="password" id="regPass" placeholder="كلمة المرور"></div>
+      <button type="button" style="background:#006837;" onclick="registerPharmacist()">✅ حفظ وتسجيل</button>
+      <div style="text-align:center; margin-top:8px;"><a href="javascript:void(0)" onclick="switchLoginMode('pharm')" style="color:#64748b; font-size:13px;">⬅️ رجوع</a></div>
+    </div>
+  </div>
+</div>
+<div id="mainApp">
+  <header>
+    <div class="brand">
+      <img src="logo.png">
+      <div>
+        <h2 id="hdrTitle" style="margin:0; font-size:18px;">صيدلية مستشفى النساء والتوليد</h2>
+        <small id="hdrSub">الصندوق القومي للإمدادات الطبية - الجنيه السوداني (SDG)</small>
+      </div>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <button type="button" class="btn" style="background:#334155;" onclick="toggleLang()">🌐 EN / عربي</button>
+      <button type="button" class="btn w" onclick="location.href='admin.html'">💼 المسؤول والمحاسب</button>
+      <button type="button" class="btn r" onclick="doLogout()">خروج</button>
+    </div>
+  </header>
+
+  <nav>
+    <button type="button" class="active" onclick="openTab('t1', this)">🧾 صرف (أفراد / تبادل)</button>
+    <button type="button" onclick="openTab('t_req', this)">📋 الطلبيات واستلام العهدة</button>
+    <button type="button" onclick="openTab('t2', this)">💊 قائمة الأدوية</button>
+    <button type="button" onclick="openTab('t4', this)">👥 العملاء والصيدليات</button>
+    <button type="button" onclick="openTab('t5', this)">📦 المخزن والجرد</button>
+    <button type="button" onclick="openTab('t6', this)">💰 مبيعات الورديات</button>
+    <button type="button" onclick="openTab('t8', this)">💾 النسخ الاحتياطي</button>
+  </nav>
+
+  <div class="box">
+    <!-- 1. الصرف (أفراد وتبادل فقط) -->
+    <div id="t1" class="tab active">
+      <div class="banner">
+        <div><h3 style="margin:0; color:#006837;">🧾 إذن صرف / فاتورة (أفراد وتبادلات فقط)</h3><small>يتم الخصم من مخزون الصيدلية تلقائياً</small></div>
+        <div style="display:flex; gap:8px;"><img src="m.jpg"><img src="logo.png" style="object-fit:contain;background:#fff;"></div>
+      </div>
+      <div class="row">
+        <div><label>جهة الصرف (حصرية):</label><select id="outType"><option value="عميل فرد">عميل فرد (مبيعات مريضة)</option><option value="تبادل صيدليات">تبادل (صيدلية أخرى)</option></select></div>
+        <div><label>الوردية:</label><select id="outShift"><option value="الوردية الصباحية">☀️ الوردية الصباحية</option><option value="الوردية المسائية">🌙 الوردية المسائية</option></select></div>
+        <div><label>طريقة الدفع:</label><select id="payMethod"><option value="كاش">💵 كاش</option><option value="بنكك">📱 بنكك</option><option value="تبادل آجل">🔄 تبادل بدون نقدية</option></select></div>
+      </div>
+      <div class="row">
+        <div><label>اسم العميل الفرد / الصيدلية:</label><input list="cList" id="pName" placeholder="اكتب الاسم"><datalist id="cList"></datalist></div>
+        <div><label>الخصم (ج.س):</label><input type="number" id="pDisc" value="0" oninput="calcInv()"></div>
+      </div>
+      <div style="margin:10px 0; display:flex; justify-content:space-between;"><b>📋 أصناف الفاتورة:</b><button type="button" class="btn b" onclick="addRow()">+ إضافة سطر</button></div>
+      <div id="cartTableWrap"></div>
+      <div style="margin-top:15px; padding:14px; background:#f0fdf4; border-radius:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <div><span>الإجمالي: <b id="subTxt">0 ج.س</b></span><h3 style="margin:4px 0 0 0; color:#006837;">الصافي: <span id="netTxt">0 ج.س</span></h3></div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn w" onclick="previewInv()">👁️ مراجعة</button>
+          <button type="button" class="btn g" onclick="saveInv()">✅ اعتماد وحفظ</button>
+          <button type="button" class="btn b" onclick="printLast()">🖨️ طباعة</button>
+          <button type="button" class="btn r" onclick="resetInv()">🗑️ إفراغ</button>
+        </div>
+      </div>
+    </div>
+    <!-- 2. الطلبيات ومطابقة الاستلام -->
+    <div id="t_req" class="tab">
+      <div class="banner">
+        <div><h3 style="margin:0; color:#006837;">📋 إعداد طلبية جديدة للإمدادات الطبية (بدون أسعار)</h3><small>اكتب الأصناف والكميات والملاحظات ثم اطبعها أو أرسلها للمسؤول</small></div>
+        <img src="logo.png" style="object-fit:contain;background:#fff;">
+      </div>
+      <div style="margin-bottom:10px; display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="btn b" onclick="addReqRow()">+ إضافة صنف للطلبية</button>
+        <button type="button" class="btn" style="background:#0f766e;" onclick="addAllMedsToReq()">📦 طلب جميع الأصناف (كمية 100)</button>
+        <button type="button" class="btn g" onclick="printReq()">🖨️ طباعة الطلبية A4</button>
+        <button type="button" class="btn w" onclick="sendReqToAdmin()">📤 إرسال الفاتورة للمسؤول</button>
+      </div>
+      <div id="reqTableWrap"></div>
+
+      <hr style="border:0; border-top:2px dashed #cbd5e1; margin:25px 0;">
+      <h3 style="color:#004a99;">📦 الطلبيات المعتمدة من المسؤول (مطابقة الاستلام وتسجيل النواقص)</h3>
+      <p style="font-size:13px; color:#475569;">قارن الكمية المستلمة فعلياً مع الفاتورة المعتمدة؛ في حال وجود نقص اضغط <b>(تسجيل نقصان)</b> ليُخصم من عهدتك ويُعلق لدى المسؤول:</p>
+      <div id="approvedReqsWrap"></div>
+    </div>
+
+    <!-- 3. قائمة الأدوية -->
+    <div id="t2" class="tab">
+      <h3 style="color:#006837;">💊 قائمة الأدوية والتسعيرة الرسمية</h3>
+      <div class="row">
+        <div><label>اسم الدواء:</label><input id="iName"></div>
+        <div><label>التصنيف:</label><input id="iType" value="أدوية عامة"></div>
+        <div><label>سعر البيع المعلن:</label><input type="number" id="iPrice" value="0"></div>
+      </div>
+      <button type="button" class="btn g" onclick="addItem()">+ إضافة صنف</button>
+      <div id="itemsTableWrap"></div>
+    </div>
+
+    <!-- 4. العملاء والصيدليات -->
+    <div id="t4" class="tab">
+      <h3 style="color:#006837;">👥 دليل العملاء الأفراد وصيدليات التبادل</h3>
+      <div class="row">
+        <div><label>الاسم:</label><input id="cName"></div>
+        <div><label>التصنيف:</label><select id="cCat"><option>عميل فرد</option><option>صيدلية تبادل</option></select></div>
+        <div><label>الهاتف:</label><input id="cPhone"></div>
+        <div><label>ملاحظات:</label><input id="cNote"></div>
+      </div>
+      <button type="button" class="btn g" onclick="addCust()">+ حفظ</button>
+      <div id="custTableWrap"></div>
+    </div>
+
+    <!-- 5. المخزن -->
+    <div id="t5" class="tab">
+      <h3 style="color:#006837;">📦 المخزن والجرد العام</h3>
+      <div id="stockTableWrap"></div>
+    </div>
+
+    <!-- 6. مبيعات الورديات -->
+    <div id="t6" class="tab">
+      <div style="display:flex; justify-content:space-between; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+        <h3 style="color:#006837; margin:0;">💰 المبيعات اليومية والورديات</h3>
+        <div><input type="date" id="dDate" style="width:auto;" onchange="drawDaily()"> <select id="dShift" style="width:auto;" onchange="drawDaily()"><option value="الكل">الكل</option><option value="الوردية الصباحية">الصباحية</option><option value="الوردية المسائية">المسائية</option></select></div>
+      </div>
+      <div class="cards">
+        <div class="card"><small>💵 الكاش</small><h3 id="dCash" style="margin:4px 0;color:#16a34a;">0 ج.س</h3></div>
+        <div class="card" style="border-color:#004a99;"><small>📱 بنكك</small><h3 id="dBank" style="margin:4px 0;color:#004a99;">0 ج.س</h3></div>
+        <div class="card" style="border-color:#f59e0b;"><small>🔄 التبادلات</small><h3 id="dExch" style="margin:4px 0;color:#d97706;">0 ج.س</h3></div>
+        <div class="card"><small>💰 الصافي</small><h3 id="dTot" style="margin:4px 0;">0 ج.س</h3></div>
+      </div>
+      <div class="row" style="background:#f8fafc; padding:12px; border:1px solid #cbd5e1; border-radius:10px;">
+        <div><label>الوردية:</label><select id="sShift"><option>الوردية الصباحية</option><option>الوردية المسائية</option></select></div>
+        <div><label>الكاش الفعلي المستلم:</label><input type="number" id="sCash" value="0"></div>
+        <div><label>بنكك الفعلي المستلم:</label><input type="number" id="sBank" value="0"></div>
+        <div style="display:flex; align-items:flex-end;"><button type="button" class="btn b" style="width:100%;" onclick="saveSettle()">💾 ترحيل للمحاسب</button></div>
+      </div>
+      <div id="dailyTableWrap"></div>
+    </div>
+
+    <!-- 8. النسخ الاحتياطي -->
+    <div id="t8" class="tab">
+      <h3 style="color:#006837;">💾 النسخ الاحتياطي</h3>
+      <button type="button" class="btn g" onclick="expDB()">⬇️ تحميل نسخة احتياطية (.json)</button><br><br>
+      <input type="file" accept=".json" onchange="impDB(event)">
+    </div>
+  </div>
+</div>
+<div id="printArea"></div>
+<script>
+  var db = {
+    orgName: "صيدلية مستشفى النساء والتوليد",
+    orgSub: "الصندوق القومي للإمدادات الطبية",
+    users: [{ u: "admin", p: "1234", role: "مسؤول" }],
+    seq: 102, cSeq: 1,
+    items: [{ id: 101, name: "فوليك أسيد 5 ملجم", type: "حبوب", cost: 2000, price: 3000, inQ: 0, outQ: 0 }],
+    inList: [], paymentsToNmsf: [], shiftSettlements: [], violations: [],
+    pendingReqs: [], suspendedShortages: [], cust: [], invs: []
+  };
+  try { var s = localStorage.getItem("nmsf_6parts"); if (s) db = Object.assign(db, JSON.parse(s)); } catch (e) {}
+
+  var medsInit = [
+    "Acetazolamide 250 mg", "Acetylsalicylic Acid 75/100/300 mg", "Amlodipine Besilate 5/10 mg",
+    "Atorvastatin 10/20/40 mg", "Bisoprolol Fumarate 2.5/5/10 mg", "Candesartan 4/8/16 mg",
+    "Clopidogrel 75 mg", "Digoxin 0.25 mg", "Furosemide 20mg amp / 40mg tab", "Hydrochlorothiazide 50 mg",
+    "Spironolactone 25 mg", "Aciclovir 200/400mg / 250mg vial", "Amikacin Sulfate vial",
+    "Amoxicillin 250/500mg / susp", "Ampicillin + Cloxacillin 500mg", "Artemether + Lumefantrine",
+    "Artesunate 30/60/120 mg inj", "Azithromycin 250/500 mg", "Benzathine Benzylpenicillin 1.2M/2.4M",
+    "Cefixime 200/400mg / susp", "Ceftriaxone 500mg / 1g / 2g vial", "Cefuroxime 500mg / 750mg-1.5g vial",
+    "Ciprofloxacin 500mg / 200mg inf", "Co-amoxiclav tab/susp", "Doxycycline 100 mg",
+    "Budesonide inhaler/nasal", "Budesonide + Formoterol", "Cetirizine 10 mg", "Chlorphenamine 4 mg",
+    "Allopurinol 100/300 mg", "Celecoxib 100/200 mg", "Dexamethasone 0.5mg tab / 4mg inj",
+    "Diclofenac Sodium tab/inj/supp", "Esomeprazole 20/40 mg", "Dapagliflozin 5/10 mg",
+    "Amitriptyline 10/25 mg", "Aripiprazole 5/10/15 mg", "Carbamazepine 200/400mg / susp",
+    "Escitalopram 10/20 mg", "Enoxaparin 2000/4000/6000/8000 IU", "Epoetin Alfa 2000/4000/10000 IU"
+  ];
+  if (!db.medsAdded) {
+    medsInit.forEach(function(m) {
+      if (!db.items.some(function(x) { return x.name === m; })) {
+        db.items.push({ id: db.seq++, name: m, type: "أدوية أساسية", cost: 0, price: 0, inQ: 0, outQ: 0 });
+      }
+    });
+    db.medsAdded = true;
+  }
+
+  var lastInv = null;
+  function saveDB() {
+    try { localStorage.setItem("nmsf_6parts", JSON.stringify(db)); } catch (e) {}
+    renderAll();
+  }
+
+  function toggleLang() {
+    var d = document.documentElement;
+    d.dir = (d.dir === "rtl") ? "ltr" : "rtl";
+    d.lang = (d.lang === "ar") ? "en" : "ar";
+  }
+
+  function buildTbl(wrapId, bodyId, headers) {
+    var w = document.getElementById(wrapId);
+    if (!w || w.children.length > 0) return;
+    var tbl = document.createElement("table"), thd = document.createElement("thead"), tr = document.createElement("tr");
+    headers.forEach(function(h) { var th = document.createElement("th"); th.textContent = h; tr.appendChild(th); });
+    thd.appendChild(tr);
+    var tbd = document.createElement("tbody"); tbd.id = bodyId;
+    tbl.append(thd, tbd); w.appendChild(tbl);
+  }
+
+  function initTables() {
+    buildTbl("cartTableWrap", "cartBody", ["م", "اختر الدواء", "الكمية", "السعر", "الإجمالي", "حذف"]);
+    buildTbl("reqTableWrap", "reqBody", ["م", "الصنف المطلوب", "الكمية المطلوبة", "ملاحظات", "حذف"]);
+    buildTbl("itemsTableWrap", "itemsBody", ["الرقم", "الدواء", "التصنيف", "سعر البيع المعلن", "المتوفر"]);
+    buildTbl("custTableWrap", "custBody", ["رقم", "الاسم", "التصنيف", "الهاتف", "ملاحظات", "حذف"]);
+    buildTbl("stockTableWrap", "stockBody", ["الرقم", "الدواء", "الوارد", "المنصرف", "المتبقي", "قيمة البيع"]);
+    buildTbl("dailyTableWrap", "dailyBody", ["رقم", "الوقت", "الوردية", "النوع", "العميل", "الدفع", "الصافي"]);
+  }
+
+  function switchLoginMode(m) {
+    document.getElementById("formPharm").style.display = (m === "pharm") ? "block" : "none";
+    document.getElementById("formAdmin").style.display = (m === "admin") ? "block" : "none";
+    document.getElementById("formReg").style.display = (m === "reg") ? "block" : "none";
+  }
+  function doAdminLogin() {
+    var u = document.getElementById("admLoginUser").value.trim(), p = document.getElementById("admLoginPass").value.trim();
+    var ok = db.users.some(function(x) { return x.u === u && x.p === p && x.role === "مسؤول"; });
+    if (ok || p === "0825" || (u === "admin" && p === "1234")) { saveDB(); location.href = "admin.html"; }
+    else alert("بيانات المسؤول غير صحيحة!");
+  }
+  function registerPharmacist() {
+    var fn = document.getElementById("regName").value.trim(), org = document.getElementById("regOrg").value.trim(),
+        ph = document.getElementById("regPhone").value.trim(), nid = document.getElementById("regNatId").value.trim(),
+        u = document.getElementById("regUser").value.trim(), p = document.getElementById("regPass").value.trim();
+    if (!fn || !org || !ph || !nid || !u || !p) return alert("يرجى تعبئة جميع الحقول!");
+    db.users.push({ u: u, p: p, role: "صيدلي", fullName: fn, org: org, phone: ph, natId: nid });
+    saveDB(); alert("✅ تم تسجيل الصيدلي!"); switchLoginMode("pharm");
+  }
+  function startApp(uObj) {
+    db.currentUser = uObj;
+    document.getElementById("hdrTitle").textContent = db.orgName;
+    document.getElementById("hdrSub").textContent = db.orgSub + " - SDG";
+    initTables(); saveDB();
+    document.getElementById("loginBox").style.display = "none";
+    document.getElementById("mainApp").style.display = "block";
+    document.getElementById("dDate").value = new Date().toISOString().slice(0, 10);
+    resetInv();
+  }
+  function doLogin() {
+    var u = document.getElementById("uName").value.trim(), p = document.getElementById("uPass").value.trim();
+    var f = db.users.find(function(x) { return x.u === u && x.p === p; });
+    if (f) startApp(f); else alert("بيانات الدخول خاطئة!");
+  }
+  function quickLogin() { var c = prompt("⚡ الرمز السريع:"); if (c === "0825") startApp({ u: "دخول سريع", p: "0825", role: "مسؤول" }); }
+  function doLogout() { document.getElementById("mainApp").style.display = "none"; document.getElementById("loginBox").style.display = "flex"; }
+  function openTab(id, btn) {
+    document.querySelectorAll(".tab").forEach(function(t) { t.classList.remove("active"); });
+    document.querySelectorAll("nav button").forEach(function(b) { b.classList.remove("active"); });
+    document.getElementById(id).classList.add("active"); btn.classList.add("active");
+    if (id === "t6") drawDaily();
+    if (id === "t_req") { if (document.getElementById("reqBody").children.length === 0) { addReqRow(); addReqRow(); } renderApprovedReqs(); }
+  }
+  function addRow() {
+    var tb = document.getElementById("cartBody"), tr = document.createElement("tr");
+    var td1 = document.createElement("td"); td1.className = "rn"; td1.textContent = tb.children.length + 1;
+    var td2 = document.createElement("td"), sel = document.createElement("select"); sel.className = "ri";
+    var opt0 = document.createElement("option"); opt0.value = ""; opt0.textContent = "-- اختر الدواء --"; sel.appendChild(opt0);
+    db.items.forEach(function(i) {
+      var o = document.createElement("option"); o.value = i.id; o.setAttribute("data-p", i.price);
+      o.textContent = "#" + i.id + " - " + i.name + " (" + i.price + " | متوفر: " + (i.inQ - i.outQ) + ")";
+      sel.appendChild(o);
+    });
+    sel.onchange = calcInv; td2.appendChild(sel);
+    var td3 = document.createElement("td"), inp = document.createElement("input"); inp.type = "number"; inp.className = "rq"; inp.value = 1; inp.min = 1; inp.oninput = calcInv; td3.appendChild(inp);
+    var td4 = document.createElement("td"); td4.className = "rp"; td4.textContent = "0";
+    var td5 = document.createElement("td"); td5.className = "rt"; td5.textContent = "0"; td5.style.fontWeight = "bold";
+    var td6 = document.createElement("td"), bx = document.createElement("button"); bx.type = "button"; bx.className = "btn r"; bx.style.padding = "2px 7px"; bx.textContent = "X";
+    bx.onclick = function() { tr.remove(); calcInv(); }; td6.appendChild(bx);
+    tr.append(td1, td2, td3, td4, td5, td6); tb.appendChild(tr);
+  }
+  function calcInv() {
+    var sub = 0;
+    document.querySelectorAll("#cartBody tr").forEach(function(tr, idx) {
+      tr.querySelector(".rn").textContent = idx + 1;
+      var sel = tr.querySelector(".ri"), opt = sel.options[sel.selectedIndex];
+      var p = (opt && opt.value) ? (+opt.getAttribute("data-p") || 0) : 0;
+      var q = +tr.querySelector(".rq").value || 0;
+      tr.querySelector(".rp").textContent = p; tr.querySelector(".rt").textContent = p * q; sub += p * q;
+    });
+    var d = +document.getElementById("pDisc").value || 0;
+    document.getElementById("subTxt").textContent = sub + " ج.س";
+    document.getElementById("netTxt").textContent = Math.max(0, sub - d) + " ج.س";
+  }
+  function resetInv() { document.getElementById("cartBody").innerHTML = ""; document.getElementById("pName").value = ""; document.getElementById("pDisc").value = "0"; addRow(); addRow(); addRow(); calcInv(); }
+
+  function getInvObj() {
+    var list = [], sub = 0;
+    document.querySelectorAll("#cartBody tr").forEach(function(tr) {
+      var id = +tr.querySelector(".ri").value, q = +tr.querySelector(".rq").value || 0;
+      if (id && q > 0) {
+        var it = db.items.find(function(x) { return x.id === id; });
+        if (it) { var t = it.price * q; sub += t; list.push({ id: it.id, n: it.name, q: q, p: it.price, t: t }); }
+      }
+    });
+    if (!list.length) { alert("اختر دواءً واحداً على الأقل!"); return null; }
+    for (var i = 0; i < list.length; i++) {
+      var chk = db.items.find(function(x) { return x.id === list[i].id; });
+      if (chk && list[i].q > (chk.inQ - chk.outQ)) { alert("الكمية المطلوبة من (" + chk.name + ") أكبر من المتوفر!"); return null; }
+    }
+    var outT = document.getElementById("outType").value;
+    var p = document.getElementById("pName").value.trim() || (outT === "عميل فرد" ? "عميل نقدي" : "صيدلية تبادل");
+    var d = +document.getElementById("pDisc").value || 0, now = new Date();
+    return { id: db.invs.length + 1001, iso: now.toISOString().slice(0, 10), d: now.toLocaleDateString("ar-SD"), tm: now.toLocaleTimeString("ar-SD", { hour: "2-digit", minute: "2-digit" }), outType: outT, shift: document.getElementById("outShift").value, pay: document.getElementById("payMethod").value, p: p, sub: sub, disc: d, net: Math.max(0, sub - d), items: list };
+  }
+  function previewInv() { var v = getInvObj(); if (!v) return; alert("📋 مراجعة:\nالجهة: " + v.p + "\nالصافي: " + v.net + " ج.س"); }
+  function saveInv() {
+    var v = getInvObj(); if (!v) return;
+    if (!confirm("اعتماد الصرف بمبلغ " + v.net + " ج.س؟")) return;
+    v.items.forEach(function(x) { var it = db.items.find(function(k) { return k.id === x.id; }); if (it) it.outQ += x.q; });
+    db.invs.unshift(v); lastInv = v; saveDB(); resetInv(); alert("✅ تم الاعتماد برقم #" + v.id);
+  }
+  function printLast() {
+    var v = lastInv || db.invs[0]; if (!v) return alert("لا توجد فاتورة!");
+    var area = document.getElementById("printArea");
+    area.innerHTML = "<img src='logo.png' style='position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:360px;opacity:0.08;z-index:-1;'><div style='border:2px solid #006837;padding:18px;'><div style='text-align:center;border-bottom:2px solid #006837;padding-bottom:8px;'><img src='logo.png' style='width:65px;height:65px;object-fit:contain;'><h2 style='margin:4px 0;color:#006837;'>" + db.orgName + "</h2><small>" + db.orgSub + "</small></div><p><b>رقم:</b> #" + v.id + " | <b>الجهة:</b> " + v.p + " | <b>الوردية:</b> " + v.shift + " | <b>الدفع:</b> " + v.pay + "</p><div id='prtTbl'></div><h3 style='text-align:left;'>الصافي: " + v.net + " ج.س</h3></div>";
+    var tbl = document.createElement("table"); tbl.border = "1"; tbl.style.cssText = "width:100%;border-collapse:collapse;text-align:center;";
+    var hr = document.createElement("tr"); ["م", "الكود", "الدواء", "الكمية", "السعر", "الإجمالي"].forEach(function(h) { var th = document.createElement("th"); th.textContent = h; hr.appendChild(th); }); tbl.appendChild(hr);
+    v.items.forEach(function(x, i) { var tr = document.createElement("tr"); [i + 1, "#" + x.id, x.n, x.q, x.p, x.t].forEach(function(val) { var td = document.createElement("td"); td.textContent = val; tr.appendChild(td); }); tbl.appendChild(tr); });
+    document.getElementById("prtTbl").appendChild(tbl); window.print();
+  
+  }
+  function addAllMedsToReq() {
+    if (!db.items || !db.items.length) return alert("لا توجد أصناف مسجلة في النظام!");
+    if (!confirm("هل تريد إدراج جميع الأصناف (" + db.items.length + " صنف) في الطلبية بكمية 100 لكل صنف؟")) return;
+
+    var tb = document.getElementById("reqBody");
+    tb.innerHTML = "";
+
+    db.items.forEach(function(item, idx) {
+      var tr = document.createElement("tr");
+
+      var td1 = document.createElement("td");
+      td1.textContent = idx + 1;
+
+      var td2 = document.createElement("td");
+      var sel = document.createElement("select");
+      db.items.forEach(function(i) {
+        var o = document.createElement("option");
+        o.value = i.name;
+        o.textContent = "#" + i.id + " - " + i.name;
+        if (i.name === item.name) o.selected = true;
+        sel.appendChild(o);
+      });
+      td2.appendChild(sel);
+
+      var td3 = document.createElement("td");
+      var q = document.createElement("input");
+      q.type = "number";
+      q.value = 100;
+      q.min = 1;
+      td3.appendChild(q);
+
+      var td4 = document.createElement("td");
+      var nt = document.createElement("input");
+      nt.type = "text";
+      nt.placeholder = "ملاحظات";
+      td4.appendChild(nt);
+
+      var td5 = document.createElement("td");
+      var bx = document.createElement("button");
+      bx.type = "button";
+      bx.className = "btn r";
+      bx.textContent = "X";
+      bx.onclick = function() { tr.remove(); };
+      td5.appendChild(bx);
+
+      tr.append(td1, td2, td3, td4, td5);
+      tb.appendChild(tr);
+    });
+  }
+
+  // الطلبية وإرسالها للمسؤول
+  function addReqRow() {
+    var tb = document.getElementById("reqBody"), tr = document.createElement("tr");
+
+    var td1 = document.createElement("td"); td1.textContent = tb.children.length + 1;
+    var td2 = document.createElement("td"), sel = document.createElement("select");
+    db.items.forEach(function(i) { var o = document.createElement("option"); o.value = i.name; o.textContent = "#" + i.id + " - " + i.name; sel.appendChild(o); }); td2.appendChild(sel);
+    var td3 = document.createElement("td"), q = document.createElement("input"); q.type = "number"; q.value = 10; td3.appendChild(q);
+    var td4 = document.createElement("td"), nt = document.createElement("input"); nt.type = "text"; nt.placeholder = "ملاحظات"; td4.appendChild(nt);
+    var td5 = document.createElement("td"), bx = document.createElement("button"); bx.type = "button"; bx.className = "btn r"; bx.textContent = "X"; bx.onclick = function() { tr.remove(); }; td5.appendChild(bx);
+    tr.append(td1, td2, td3, td4, td5); tb.appendChild(tr);
+  }
+  function printReq() {
+    var rows = document.querySelectorAll("#reqBody tr"); if (!rows.length) return alert("أضف صنفاً!");
+    var area = document.getElementById("printArea");
+    area.innerHTML = "<img src='logo.png' style='position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:380px;opacity:0.09;z-index:-1;'><div style='border:2px solid #006837;padding:20px;'><div style='text-align:center;border-bottom:2px solid #006837;padding-bottom:10px;'><img src='logo.png' style='width:75px;height:75px;object-fit:contain;'><h2 style='margin:5px 0;color:#006837;'>" + db.orgName + "</h2><small>" + db.orgSub + " - طلبية احتياجات (بدون أسعار)</small></div><div id='reqPrtTbl' style='margin-top:12px;'></div></div>";
+    var tbl = document.createElement("table"); tbl.border = "1"; tbl.style.cssText = "width:100%;border-collapse:collapse;text-align:center;";
+    var hr = document.createElement("tr"); ["م", "الدواء", "الكمية", "ملاحظات"].forEach(function(h) { var th = document.createElement("th"); th.textContent = h; hr.appendChild(th); }); tbl.appendChild(hr);
+    rows.forEach(function(tr, i) { var r = document.createElement("tr"); [i + 1, tr.querySelector("select").value, tr.querySelector("input[type=number]").value, tr.querySelector("input[type=text]").value || "-"].forEach(function(v) { var td = document.createElement("td"); td.textContent = v; r.appendChild(td); }); tbl.appendChild(r); });
+    document.getElementById("reqPrtTbl").appendChild(tbl); window.print();
+  }
+  function sendReqToAdmin() {
+    var rows = document.querySelectorAll("#reqBody tr"), list = [];
+    rows.forEach(function(tr) {
+      var n = tr.querySelector("select").value, q = +tr.querySelector("input[type=number]").value || 0, nt = tr.querySelector("input[type=text]").value || "-";
+      if (n && q > 0) list.push({ name: n, qty: q, grantedQty: 0, costPrice: 0, sellPrice: 0, note: nt, shortageReported: 0 });
+    });
+    if (!list.length) return alert("أضف صنفاً واحداً على الأقل!");
+    db.pendingReqs.unshift({ id: db.pendingReqs.length + 1, date: new Date().toLocaleDateString("ar-SD"), staff: db.currentUser ? db.currentUser.u : "صيدلي", items: list, status: "بانتظار المسؤول", totalCustody: 0 });
+    document.getElementById("reqBody").innerHTML = ""; addReqRow(); saveDB();
+    alert("✅ تم إرسال الطلبية إلى المسؤول بنجاح!");
+  }
+  // عرض الطلبيات المعتمدة من المسؤول وتسجيل أي نقصان ليُخصم من العهدة ويُعلق
+  function renderApprovedReqs() {
+    var wrap = document.getElementById("approvedReqsWrap");
+    if (!wrap) return;
+    wrap.innerHTML = "";
+    var approved = (db.pendingReqs || []).filter(function(r) { return r.status === "معتمدة كعهدة"; });
+    if (!approved.length) { wrap.textContent = "لا توجد طلبيات معتمدة من المسؤول بعد."; return; }
+
+    approved.forEach(function(req) {
+      var box = document.createElement("div");
+      box.style.cssText = "border:1px solid #cbd5e1; border-radius:10px; padding:12px; margin-bottom:15px; background:#f8fafc;";
+      var hdr = document.createElement("div");
+      hdr.innerHTML = "<b>طلبية رقم #" + req.id + "</b> | التاريخ: " + req.date + " | إجمالي العهدة: <b>" + req.totalCustody + " ج.س</b>";
+      box.appendChild(hdr);
+
+      var tbl = document.createElement("table"), hr = document.createElement("tr");
+      ["الدواء", "المطلوب", "الممنوح من المسؤول", "سعر العهدة", "سعر البيع", "النقصان المسجل", "إجراء المطابقة"].forEach(function(h) { var th = document.createElement("th"); th.textContent = h; hr.appendChild(th); });
+      tbl.appendChild(hr);
+
+      req.items.forEach(function(it, idx) {
+        var tr = document.createElement("tr");
+        [it.name, it.qty, it.grantedQty, it.costPrice, it.sellPrice, it.shortageReported || 0].forEach(function(v) { var td = document.createElement("td"); td.textContent = v; tr.appendChild(td); });
+        var tdAct = document.createElement("td");
+        var btnShort = document.createElement("button"); btnShort.type = "button"; btnShort.className = "btn r"; btnShort.style.padding = "3px 8px"; btnShort.textContent = "⚠️ تسجيل نقصان";
+        btnShort.onclick = function() { reportShortage(req.id, idx); };
+        tdAct.appendChild(btnShort); tr.appendChild(tdAct); tbl.appendChild(tr);
+      });
+      box.appendChild(tbl); wrap.appendChild(box);
+    });
+  }
+
+  function reportShortage(reqId, itemIdx) {
+    var req = db.pendingReqs.find(function(r) { return r.id === reqId; });
+    if (!req) return;
+    var it = req.items[itemIdx];
+    var maxShort = it.grantedQty - (it.shortageReported || 0);
+    if (maxShort <= 0) return alert("تم تسجيل كامل الكمية كنقص مسبقاً!");
+
+    var shortQty = parseInt(prompt("كم عدد الوحدات الناقصة فعلياً عند استلام (" + it.name + ")؟ (الحد الأقصى: " + maxShort + "):", "1"));
+    if (!shortQty || shortQty <= 0 || shortQty > maxShort) return alert("كمية غير صحيحة!");
+
+    var deductAmount = shortQty * it.costPrice;
+    it.shortageReported = (it.shortageReported || 0) + shortQty;
+    req.totalCustody -= deductAmount;
+
+    // 1. خصم الكمية الناقصة من مخزون الصيدلية
+    var dbIt = db.items.find(function(x) { return x.name === it.name; });
+    if (dbIt) dbIt.inQ = Math.max(0, dbIt.inQ - shortQty);
+
+    // 2. خصم القيمة مباشرة من عهدة الصيدلية عبر إضافة حركة خصم عهدة
+    db.inList.unshift({
+      id: db.inList.length + 1, d: new Date().toLocaleDateString("ar-SD"),
+      n: "خصم نقصان: " + it.name, q: -shortQty, uCost: it.costPrice, totalCost: -deductAmount, r: "عجز طلبية #" + req.id
+    });
+
+    // 3. تعليق الكمية غير المضبوطة في سجل المسؤول حتى يتم تحريرها لتعود لمخزون الإمدادات
+    db.suspendedShortages = db.suspendedShortages || [];
+    db.suspendedShortages.unshift({
+      id: db.suspendedShortages.length + 1, date: new Date().toLocaleDateString("ar-SD"),
+      reqId: req.id, itemName: it.name, qty: shortQty, costPrice: it.costPrice,
+      totalAmount: deductAmount, staff: db.currentUser ? db.currentUser.u : "صيدلي", status: "معلقة"
+    });
+
+    saveDB(); renderApprovedReqs();
+    alert("✅ تم خصم (" + deductAmount + " ج.س) من عهدتك وتعليق (" + shortQty + ") وحدة لدى المسؤول لحين التحرير!");
+  }
+
+  function addItem() {
+    var n = document.getElementById("iName").value.trim(), p = +document.getElementById("iPrice").value || 0;
+    if (!n || p <= 0) return alert("أدخل الاسم والسعر");
+    db.items.push({ id: db.seq++, name: n, type: document.getElementById("iType").value, cost: 0, price: p, inQ: 0, outQ: 0 });
+    document.getElementById("iName").value = ""; saveDB(); resetInv();
+  }
+  function addCust() {
+    var n = document.getElementById("cName").value.trim(); if (!n) return alert("أدخل الاسم");
+    db.cust.push({ id: db.cSeq++, n: n, cat: document.getElementById("cCat").value, p: document.getElementById("cPhone").value || "-", m: document.getElementById("cNote").value || "-" });
+    document.getElementById("cName").value = ""; saveDB();
+  }
+  function drawDaily() {
+    var t = document.getElementById("dDate").value, sh = document.getElementById("dShift").value;
+    var l = db.invs.filter(function(v) { return v.iso === t && (sh === "الكل" || v.shift === sh); });
+    var c = 0, b = 0, e = 0, tb = document.getElementById("dailyBody"); tb.innerHTML = "";
+    l.forEach(function(v) {
+      if (v.outType === "تبادل صيدليات" || v.pay === "تبادل آجل") e += v.net; else if (v.pay === "بنكك") b += v.net; else c += v.net;
+      var tr = document.createElement("tr");
+      ["#" + v.id, v.tm, v.shift, v.outType, v.p, v.pay, v.net].forEach(function(val) { var td = document.createElement("td"); td.textContent = val; tr.appendChild(td); });
+      tb.appendChild(tr);
+    });
+    document.getElementById("dCash").textContent = c + " ج.س"; document.getElementById("dBank").textContent = b + " ج.س";
+    document.getElementById("dExch").textContent = e + " ج.س"; document.getElementById("dTot").textContent = (c + b) + " ج.س";
+  }
+  function saveSettle() {
+    var dt = document.getElementById("dDate").value, sh = document.getElementById("sShift").value;
+    var ac = +document.getElementById("sCash").value || 0, ab = +document.getElementById("sBank").value || 0, tot = ac + ab;
+    var staff = db.currentUser ? (db.currentUser.fullName || db.currentUser.u) : "admin";
+    var sys = db.invs.filter(function(v) { return v.iso === dt && v.shift === sh && v.outType !== "تبادل صيدليات" && v.pay !== "تبادل آجل"; }).reduce(function(s, v) { return s + v.net; }, 0);
+    if (tot - sys !== 0) {
+      db.violations.unshift({ date: dt + " (" + sh + ")", staff: staff, item: (tot > sys) ? "فائض نقدي (بيع فوق السعر المعلن)" : "عجز نقدي في الوردية", officialPrice: sys, soldPrice: tot, qty: 1, diffTotal: Math.abs(tot - sys) });
+    }
+    db.shiftSettlements.unshift({ id: db.shiftSettlements.length + 1, date: dt, shift: sh, cash: ac, bank: ab, total: tot, staff: staff });
+    saveDB(); alert("✅ تم إقفال وترحيل " + sh);
+  }
+  function renderAll() {
+    var ib = document.getElementById("itemsBody"), sb = document.getElementById("stockBody"); if (!ib) return;
+    ib.innerHTML = ""; sb.innerHTML = "";
+    db.items.forEach(function(i) {
+      var r = i.inQ - i.outQ;
+      var tr1 = document.createElement("tr"); ["#" + i.id, i.name, i.type, i.price, r].forEach(function(v) { var td = document.createElement("td"); td.textContent = v; tr1.appendChild(td); }); ib.appendChild(tr1);
+      var tr2 = document.createElement("tr"); if (r <= 5) tr2.className = "low";
+      ["#" + i.id, i.name, i.inQ, i.outQ, r, r * i.price].forEach(function(v) { var td = document.createElement("td"); td.textContent = v; tr2.appendChild(td); }); sb.appendChild(tr2);
+    });
+    var cb = document.getElementById("custBody"), cl = document.getElementById("cList"); cb.innerHTML = ""; cl.innerHTML = "";
+    db.cust.forEach(function(c) {
+      var tr = document.createElement("tr"); ["#" + c.id, c.n, c.cat, c.p, c.m].forEach(function(v) { var td = document.createElement("td"); td.textContent = v; tr.appendChild(td); });
+      var tdX = document.createElement("td"), bx = document.createElement("button"); bx.type = "button"; bx.className = "btn r"; bx.textContent = "X"; bx.onclick = function() { db.cust = db.cust.filter(function(x) { return x.id !== c.id; }); saveDB(); };
+      tdX.appendChild(bx); tr.appendChild(tdX); cb.appendChild(tr);
+      var op = document.createElement("option"); op.value = c.n; cl.appendChild(op);
+    });
+  }
+  function expDB() { var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(db)], { type: "application/json" })); a.download = "backup.json"; a.click(); }
+  function impDB(e) { var r = new FileReader(); r.onload = function(ev) { db = JSON.parse(ev.target.result); saveDB(); resetInv(); alert("تمت الاستعادة"); }; r.readAsText(e.target.files[0]); }
+  function fillAll100() {
+    var tb = document.getElementById("reqBody");
+    if (!tb) return;
+    tb.innerHTML = "";
+    for (var i = 0; i < db.items.length; i++) {
+      addReqRow();
+      var lastRow = tb.lastElementChild;
+      lastRow.querySelector("select").selectedIndex = i;
+      lastRow.querySelector("input[type=number]").value = 100;
+    }
+  }
+  // كود الربط السحابي المجهز ببياناتك الخاصة (JSONBin.io)
+  var BIN_ID = "6b1fcb449ae09061bbadbde6";
+  var MASTER_KEY = "$2a$10$Cu9BM.AIEQsUwWGRj7e7Vug9x3yDIfUDmP5jpN1qUMRwnUerxYa/q";
+  var API_URL = "https://jsonbin.io" + BIN_ID;
+
+  function pullFromCloud() {
+    fetch(API_URL + "/latest", {
+      headers: { "X-Master-Key": MASTER_KEY }
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(res) {
+      var cloudData = res.record;
+      if (cloudData && cloudData.items && JSON.stringify(cloudData) !== JSON.stringify(db)) {
+        db = Object.assign(db, cloudData);
+        localStorage.setItem("nmsf_6parts", JSON.stringify(db));
+        if (typeof renderAll === "function") renderAll();
+        if (typeof render === "function") render();
+        if (typeof renderApprovedReqs === "function") renderApprovedReqs();
+      }
+    }).catch(function() {});
+  }
+  pullFromCloud();
+
+  var _origSave = typeof saveDB === "function" ? saveDB : sync;
+  function pushToCloud() {
+    fetch(API_URL, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Master-Key": MASTER_KEY
+      },
+      body: JSON.stringify(db)
+    }).catch(function() {});
+  }
+
+  if (typeof saveDB === "function") {
+    saveDB = function() { _origSave(); pushToCloud(); };
+  }
+  if (typeof sync === "function") {
+    sync = function() { _origSave(); pushToCloud(); };
+  }
+
+  setInterval(pullFromCloud, 6000);
+
+</script>
+</body>
+</html>

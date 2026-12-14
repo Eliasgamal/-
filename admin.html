@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لوحة المسؤول والمحاسب - NMSF</title>
+<style>
+  :root { --p: #006837; --s: #004a99; --bg: #eef2f5; }
+  * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Arial, sans-serif; }
+  body { margin: 0; background: var(--bg); color: #1e293b; min-height: 100vh; }
+  body::before {
+    content: ""; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    width: 380px; height: 380px; background: url('logo.png') no-repeat center/contain;
+    opacity: 0.06; pointer-events: none; z-index: 0;
+  }
+  header { background: linear-gradient(135deg, var(--s), var(--p)); color: #fff; padding: 14px 25px; display: flex; justify-content: space-between; align-items: center; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand img { width: 52px; height: 52px; background: #fff; border-radius: 50%; padding: 3px; object-fit: contain; }
+  nav { background: #fff; padding: 10px; display: flex; gap: 6px; justify-content: center; box-shadow: 0 3px 10px rgba(0,0,0,0.05); flex-wrap: wrap; }
+  nav button { padding: 9px 15px; border: 1px solid #cbd5e1; background: #fff; border-radius: 9px; cursor: pointer; font-weight: bold; font-size: 13px; }
+  nav button.active { background: var(--s); color: #fff; border-color: transparent; }
+  .box { max-width: 1180px; margin: 20px auto; background: rgba(255,255,255,0.97); padding: 22px; border-radius: 16px; box-shadow: 0 8px 25px rgba(0,0,0,0.07); position: relative; z-index: 1; }
+  .tab { display: none; } .tab.active { display: block; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 15px; }
+  .card { background: #fff; border-right: 5px solid var(--p); padding: 14px; border-radius: 10px; box-shadow: 0 3px 10px rgba(0,0,0,0.06); }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+  .row div { flex: 1; min-width: 140px; }
+  label { display: block; margin-bottom: 4px; font-weight: bold; font-size: 13px; }
+  input, select { width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 8px; background: #f8fafc; }
+  .btn { padding: 8px 14px; border: none; border-radius: 8px; color: #fff; cursor: pointer; font-weight: bold; font-size: 13px; }
+  .g { background: #006837; } .b { background: #004a99; } .r { background: #dc2626; } .w { background: #f59e0b; color: #000; }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; background: #fff; }
+  th, td { border: 1px solid #e2e8f0; padding: 8px; text-align: center; font-size: 13px; }
+  th { background: #f1f5f9; font-weight: bold; }
+  #printArea { display: none; }
+  @media print { body * { visibility: hidden; } #printArea, #printArea * { visibility: visible; } #printArea { display: block !important; position: absolute; left: 50%; top: 0; transform: translateX(-50%); width: 195mm; padding: 10mm; background: #fff; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <img src="logo.png">
+    <div>
+      <h2 id="admTitle" style="margin:0; font-size:19px;">لوحة المسؤول والمحاسب - NMSF</h2>
+      <small id="admSub">إدارة الطلبيات، العهد، النواقص المعلقة، والتصفية</small>
+    </div>
+  </div>
+  <div style="display:flex; gap:8px;">
+    <button type="button" class="btn" style="background:#334155;" onclick="toggleLang()">🌐 EN / عربي</button>
+    <button type="button" class="btn w" onclick="location.href='index.html'">⬅️ صفحة الصيدلية</button>
+  </div>
+</header>
+
+<nav>
+  <button type="button" class="active" onclick="openAdmTab('t_reqs', this)">📋 طلبيات الصيدلي (تسعير واعتماد)</button>
+  <button type="button" onclick="openAdmTab('t_susp', this)">⏸️ النواقص المعلقة (تحرير للإمداد)</button>
+  <button type="button" onclick="openAdmTab('t_acc', this)">💼 العهدة والتوريدات</button>
+  <button type="button" onclick="openAdmTab('t_audit', this)">📊 التصفية المحاسبية</button>
+  <button type="button" onclick="openAdmTab('t_viol', this)">⚠️ المخالفات السرية</button>
+  <button type="button" onclick="openAdmTab('t_set', this)">⚙️ الإعدادات والتفريغ</button>
+</nav>
+
+<div class="box">
+  <!-- 1. طلبيات الصيدلي وتسعيرها واعتمادها كعهدة -->
+  <div id="t_reqs" class="tab active">
+    <h3 style="color:#004a99;">📋 طلبيات الصيدلية الواردة (إضافة السعر والكمية الممنوحة ثم الاعتماد)</h3>
+    <p style="font-size:13px; color:#475569;">افتح الطلبية، حدد <b>الكمية الممنوحة</b> و<b>سعر العهدة</b> و<b>سعر البيع</b>، ثم اضغط <b>(اعتماد وطباعة)</b> لتُضاف كعهدة للصيدلية:</p>
+    <div id="reqsContainer"></div>
+  </div>
+  <!-- 2. النواقص المعلقة (تحرير للإمدادات) -->
+  <div id="t_susp" class="tab">
+    <h3 style="color:#d97706;">⏸️ الكميات غير المضبوطة / النواقص المعلقة</h3>
+    <p style="font-size:13px; color:#475569;">تم خصم هذه الكميات تلقائياً من عهدة الصيدلية عند تسجيل النقصان؛ اضغط <b>(تحرير وإعادة لمخزون الإمدادات)</b> لإغلاق التعليق:</p>
+    <div id="suspTableWrap"></div>
+  </div>
+
+  <!-- 3. العهدة والتوريدات -->
+  <div id="t_acc" class="tab">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <h3 style="margin:0; color:#006837;">💼 حساب عهدة الصيدلية والتوريدات المالية</h3>
+      <button type="button" class="btn r" onclick="clearCustodyOnly()">🗑️ تفريغ العهدة والتوريدات</button>
+    </div>
+    <div class="cards">
+      <div class="card" style="border-color:#004a99;"><small>📦 صافي عهدة الوارد</small><h2 id="totCustody" style="margin:4px 0;color:#004a99;">0 ج.س</h2></div>
+      <div class="card" style="border-color:#16a34a;"><small>✅ التوريدات المعتمدة</small><h2 id="totPaid" style="margin:4px 0;color:#16a34a;">0 ج.س</h2></div>
+      <div class="card" style="border-color:#dc2626;"><small>⚠️ المتبقي من العهدة</small><h2 id="remCustody" style="margin:4px 0;color:#dc2626;">0 ج.س</h2></div>
+    </div>
+    <div class="row" style="background:#f0fdf4; padding:12px; border-radius:10px; border:1px solid #bbf7d0;">
+      <div><label>المبلغ المورد (ج.س):</label><input type="number" id="payAmt"></div>
+      <div><label>الطريقة:</label><select id="payWay"><option>توريد بنكي (بنكك)</option><option>توريد نقدي</option></select></div>
+      <div><label>رقم الإشعار:</label><input type="text" id="payRef"></div>
+      <div style="display:flex; align-items:flex-end;"><button type="button" class="btn b" style="width:100%;" onclick="addPayment()">📤 تسجيل توريدة</button></div>
+    </div>
+    <div id="payTableWrap"></div>
+    <h3 style="margin-top:20px; color:#006837;">💰 سجل الورديات المرحلة من الصيدلي</h3>
+    <div id="settleTableWrap"></div>
+  </div>
+  <!-- 4. التصفية المحاسبية -->
+  <div id="t_audit" class="tab">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <h3 style="margin:0; color:#004a99;">📊 التصفية والتحليل المحاسبي الشامل</h3>
+      <div><button type="button" class="btn g" onclick="runAudit()">🔄 تحديث التصفية</button> <button type="button" class="btn w" onclick="printAudit()">🖨️ طباعة التصفية A4</button></div>
+    </div>
+    <div id="auditBox"></div>
+  </div>
+
+  <!-- 5. المخالفات السرية -->
+  <div id="t_viol" class="tab">
+    <h3 style="color:#dc2626;">⚠️ سجل الرقابة الصامتة ومخالفات الورديات</h3>
+    <div id="violTableWrap"></div>
+  </div>
+
+  <!-- 6. الإعدادات والتفريغ -->
+  <div id="t_set" class="tab">
+    <div style="background:#fef2f2; padding:15px; border-radius:10px; border:1px solid #fecaca; margin-bottom:18px;">
+      <h3 style="margin:0 0 8px 0; color:#dc2626;">🧹 تصفير المعاملات الجارية (مع الإبقاء على الأدوية والأسعار)</h3>
+      <button type="button" class="btn r" onclick="resetTransactionsKeepMeds()">⚠️ تفريغ المعاملات الجارية الآن</button>
+    </div>
+    <div class="row" style="background:#f8fafc; padding:12px; border-radius:10px; border:1px solid #cbd5e1;">
+      <div><label>اسم المؤسسة:</label><input type="text" id="orgN"></div>
+      <div><label>الجهة التابعة:</label><input type="text" id="orgS"></div>
+      <div style="display:flex; align-items:flex-end;"><button type="button" class="btn g" style="width:100%;" onclick="saveOrg()">💾 حفظ الاسم</button></div>
+    </div>
+    <div class="row" style="background:#eff6ff; padding:12px; border-radius:10px; border:1px solid #bfdbfe; margin-top:12px;">
+      <div><label>اليوزر:</label><input type="text" id="uName"></div>
+      <div><label>كلمة السر:</label><input type="text" id="uPass"></div>
+      <div><label>الصفة:</label><select id="uRole"><option value="مسؤول">مسؤول</option><option value="صيدلي">صيدلي</option></select></div>
+      <div style="display:flex; align-items:flex-end;"><button type="button" class="btn b" style="width:100%;" onclick="saveUser()">+ حفظ مستخدم</button></div>
+    </div>
+    <div id="usersTableWrap"></div>
+  </div>
+</div>
+<div id="printArea"></div>
+<script>
+  var db = JSON.parse(localStorage.getItem("nmsf_6parts") || "{}");
+  if (!db.orgName) db.orgName = "صيدلية مستشفى النساء والتوليد";
+  if (!db.orgSub) db.orgSub = "الصندوق القومي للإمدادات الطبية";
+  if (!db.users) db.users = [{ u: "admin", p: "1234", role: "مسؤول" }];
+  if (!db.items) db.items = []; if (!db.inList) db.inList = [];
+  if (!db.paymentsToNmsf) db.paymentsToNmsf = []; if (!db.shiftSettlements) db.shiftSettlements = [];
+  if (!db.violations) db.violations = []; if (!db.pendingReqs) db.pendingReqs = [];
+  if (!db.suspendedShortages) db.suspendedShortages = []; if (!db.invs) db.invs = [];
+
+  var pass = prompt("🔐 كلمة سر المسؤول / المحاسب (1234 أو 0825):");
+  var ok = db.users.some(function(x) { return x.p === pass && x.role === "مسؤول"; });
+  if (!pass || (!ok && pass !== "1234" && pass !== "0825")) { alert("غير مصرح!"); location.href = "index.html"; }
+
+  function toggleLang() { var d = document.documentElement; d.dir = (d.dir === "rtl") ? "ltr" : "rtl"; }
+  function openAdmTab(id, btn) {
+    document.querySelectorAll(".tab").forEach(function(t) { t.classList.remove("active"); });
+    document.querySelectorAll("nav button").forEach(function(b) { b.classList.remove("active"); });
+    document.getElementById(id).classList.add("active"); btn.classList.add("active");
+    if (id === "t_audit") runAudit();
+  }
+  function sync() { localStorage.setItem("nmsf_6parts", JSON.stringify(db)); render(); }
+
+  function createTbl(headers, rows) {
+    var tbl = document.createElement("table"), hr = document.createElement("tr");
+    headers.forEach(function(h) { var th = document.createElement("th"); th.textContent = h; hr.appendChild(th); });
+    tbl.appendChild(hr);
+    rows.forEach(function(r) {
+      var tr = document.createElement("tr");
+      r.forEach(function(c) { var td = document.createElement("td"); td.textContent = c; tr.appendChild(td); });
+      tbl.appendChild(tr);
+    });
+    return tbl;
+  }
+
+  // عرض الطلبيات الواردة من الصيدلي مع حقول إدخال الكمية الممنوحة وسعر العهدة وسعر البيع
+   function renderReqs() {
+    var box = document.getElementById("reqsContainer"); box.innerHTML = "";
+    if (!db.pendingReqs.length) { box.textContent = "لا توجد طلبيات واردة حالياً."; return; }
+
+    db.pendingReqs.forEach(function(req) {
+      var card = document.createElement("div");
+      card.style.cssText = "border:1px solid #cbd5e1; border-radius:12px; padding:15px; margin-bottom:18px; background:#f8fafc;";
+      var top = document.createElement("div");
+      top.style.cssText = "display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;";
+      top.innerHTML = "<span><b>طلبية #" + req.id + "</b> | التاريخ: " + req.date + " | الصيدلي: " + req.staff + " | الحالة: <b>" + req.status + "</b></span>";
+      card.appendChild(top);
+
+      var tbl = document.createElement("table"), hr = document.createElement("tr");
+      ["الدواء", "المطلوب", "الكمية الممنوحة", "سعر العهدة (ج.س)", "سعر البيع (ج.س)", "إجمالي العهدة"].forEach(function(h) { var th = document.createElement("th"); th.textContent = h; hr.appendChild(th); });
+      tbl.appendChild(hr);
+
+      req.items.forEach(function(it, idx) {
+        var tr = document.createElement("tr");
+        var td1 = document.createElement("td"); td1.textContent = it.name;
+        var td2 = document.createElement("td"); td2.textContent = it.qty;
+
+        var td3 = document.createElement("td"), inpG = document.createElement("input");
+        inpG.type = "number"; inpG.value = req.status === "معتمدة كعهدة" ? it.grantedQty : it.qty;
+        inpG.id = "g_" + req.id + "_" + idx; inpG.disabled = (req.status === "معتمدة كعهدة"); td3.appendChild(inpG);
+
+        // حساب التسعيرة التلقائية حسب المعادلة واستثناء الإنسولين
+        var isInsulin = /insulin|انسلين|انسولين|إنسولين/i.test(it.name);
+        var autoCost = isInsulin ? 21000 : (1000 * 8 / 4); // 2000
+        var autoSell = isInsulin ? 24000 : Math.round(autoCost * 1.535); // 3070
+
+        var td4 = document.createElement("td"), inpC = document.createElement("input");
+        inpC.type = "number"; inpC.value = req.status === "معتمدة كعهدة" ? it.costPrice : autoCost;
+        inpC.id = "c_" + req.id + "_" + idx; inpC.disabled = (req.status === "معتمدة كعهدة"); td4.appendChild(inpC);
+
+        var td5 = document.createElement("td"), inpS = document.createElement("input");
+        inpS.type = "number"; inpS.value = req.status === "معتمدة كعهدة" ? it.sellPrice : autoSell;
+        inpS.id = "s_" + req.id + "_" + idx; inpS.disabled = (req.status === "معتمدة كعهدة"); td5.appendChild(inpS);
+
+        var td6 = document.createElement("td");
+        td6.textContent = ((+inpG.value) * (+inpC.value)) + " ج.س";
+
+        // تحديث إجمالي العهدة لحظياً إذا قام المسؤول بتعديل الكمية أو التكلفة يدوياً
+        inpG.oninput = inpC.oninput = function() {
+          td6.textContent = ((+inpG.value || 0) * (+inpC.value || 0)) + " ج.س";
+        };
+
+        tr.append(td1, td2, td3, td4, td5, td6); tbl.appendChild(tr);
+      });
+      card.appendChild(tbl);
+
+      if (req.status !== "معتمدة كعهدة") {
+        var btnApp = document.createElement("button"); btnApp.type = "button"; btnApp.className = "btn g"; btnApp.style.marginTop = "12px";
+        btnApp.textContent = "✅ اعتماد كعهدة للصيدلية وطباعة الفاتورة";
+        btnApp.onclick = function() { approveAndPrintReq(req.id); };
+        card.appendChild(btnApp);
+      }
+      box.appendChild(card);
+    });
+  }
+
+  // اعتماد الطلبية وإضافتها كعهدة بالمبالغ والأسعار ثم الطباعة
+  function approveAndPrintReq(reqId) {
+    var req = db.pendingReqs.find(function(r) { return r.id === reqId; });
+    if (!req) return;
+    var totalCustody = 0;
+
+    req.items.forEach(function(it, idx) {
+      var gQty = +document.getElementById("g_" + req.id + "_" + idx).value || 0;
+      var cPrice = +document.getElementById("c_" + req.id + "_" + idx).value || 0;
+      var sPrice = +document.getElementById("s_" + req.id + "_" + idx).value || 0;
+
+      it.grantedQty = gQty;
+      it.costPrice = cPrice;
+      it.sellPrice = sPrice;
+      var rowTot = gQty * cPrice;
+      totalCustody += rowTot;
+
+      var dbIt = db.items.find(function(x) { return x.name === it.name; });
+      if (dbIt && gQty > 0) {
+        dbIt.inQ += gQty;
+        dbIt.cost = cPrice;
+        dbIt.price = sPrice;
+        db.inList.unshift({
+          id: db.inList.length + 1, d: new Date().toLocaleDateString("ar-SD"),
+          n: dbIt.name, q: gQty, uCost: cPrice, totalCost: rowTot, r: "اعتماد طلبية #" + req.id
+        });
+      }
+    });
+
+    req.totalCustody = totalCustody;
+    req.status = "معتمدة كعهدة";
+    sync();
+
+    // طباعة فاتورة الاعتماد بشعار NMSF
+    var area = document.getElementById("printArea");
+    area.innerHTML = "<img src='logo.png' style='position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:360px;opacity:0.08;z-index:-1;'>" +
+      "<div style='border:2px solid #006837;padding:18px;'><div style='text-align:center;border-bottom:2px solid #006837;padding-bottom:8px;'>" +
+      "<img src='logo.png' style='width:65px;height:65px;object-fit:contain;'><h2 style='margin:4px 0;color:#006837;'>" + db.orgName + "</h2>" +
+      "<small>" + db.orgSub + " - إذن صرف عهدة دوائية معتمد (طلبية #" + req.id + ")</small></div><div id='reqAprPrt' style='margin-top:12px;'></div>" +
+      "<h3 style='text-align:left;'>إجمالي قيمة العهدة المعتمدة: " + totalCustody + " جنيه سوداني</h3></div>";
+    var rows = req.items.map(function(x, i) { return [i + 1, x.name, x.qty, x.grantedQty, x.costPrice, x.sellPrice, x.grantedQty * x.costPrice]; });
+    document.getElementById("reqAprPrt").appendChild(createTbl(["م", "الدواء", "المطلوب", "الممنوح", "سعر العهدة", "سعر البيع", "الإجمالي"], rows));
+    window.print();
+  }
+
+  // تحرير الكمية المعلقة لتعود إلى مخزون الإمدادات الطبية
+  function releaseShortage(shortId) {
+    var sh = db.suspendedShortages.find(function(x) { return x.id === shortId; });
+    if (!sh) return;
+    if (!confirm("هل تريد تحرير الكمية المعلقة (" + sh.qty + " من " + sh.itemName + ") وإعادتها رسمياً إلى مخزون الإمدادات الطبية؟")) return;
+    sh.status = "✅ محررة (أعيدت لمخزون الإمدادات)";
+    sync();
+    alert("✅ تم تحرير الكمية وإعادتها لمخزون الإمدادات بنجاح!");
+  }
+
+  function clearCustodyOnly() {
+    if (!confirm("تفريغ سجل العهدة والتوريدات؟")) return;
+    db.inList = []; db.paymentsToNmsf = []; sync();
+  }
+
+  function resetTransactionsKeepMeds() {
+    if (!confirm("⚠️ تصفير كافة المعاملات الجارية مع الإبقاء على الأدوية والأسعار؟")) return;
+    db.invs = []; db.inList = []; db.paymentsToNmsf = []; db.shiftSettlements = [];
+    db.violations = []; db.pendingReqs = []; db.suspendedShortages = [];
+    db.items.forEach(function(i) { i.inQ = 0; i.outQ = 0; });
+    sync(); alert("✅ تم تصفير المعاملات الجارية مع حفظ قائمة الأدوية والأسعار!");
+  }
+  function runAudit() {
+    var cash = 0, bank = 0, exch = 0, cogs = 0;
+    db.invs.forEach(function(v) {
+      if (v.outType === "تبادل صيدليات" || v.pay === "تبادل آجل") exch += v.net;
+      else {
+        if (v.pay === "بنكك") bank += v.net; else cash += v.net;
+        (v.items || []).forEach(function(it) {
+          var dbIt = db.items.find(function(x) { return x.id === it.id; });
+          cogs += ((dbIt ? dbIt.cost : 0) * it.q);
+        });
+      }
+    });
+    var rev = cash + bank, profit = rev - cogs;
+    var totCust = db.inList.reduce(function(s, x) { return s + (x.totalCost || 0); }, 0);
+    var totPaid = db.paymentsToNmsf.filter(function(x) { return x.approved; }).reduce(function(s, x) { return s + x.amt; }, 0);
+    var suspTot = db.suspendedShortages.filter(function(x) { return x.status === "معلقة"; }).reduce(function(s, x) { return s + x.totalAmount; }, 0);
+
+    var box = document.getElementById("auditBox"); box.innerHTML = "";
+    var rows = [
+      ["إجمالي مبيعات الكاش", cash + " ج.س"],
+      ["إجمالي مبيعات بنكك", bank + " ج.س"],
+      ["صافي الربح التقديري للصيدلية", profit + " ج.س"],
+      ["قيمة التبادلات مع الصيدليات", exch + " ج.س"],
+      ["صافي عهدة الإمدادات الطبية", totCust + " ج.س"],
+      ["إجمالي التوريدات المالية المعتمدة", totPaid + " ج.س"],
+      ["المتبقي من العهدة للسداد", (totCust - totPaid) + " ج.س"],
+      ["قيمة النواقص المعلقة قيد التحرير", suspTot + " ج.س"]
+    ];
+    box.appendChild(createTbl(["البند المحاسبي", "القيمة"], rows));
+  }
+
+  function printAudit() {
+    runAudit();
+    var area = document.getElementById("printArea");
+    area.innerHTML = "<img src='logo.png' style='position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:350px;opacity:0.08;z-index:-1;'><div style='text-align:center;border-bottom:2px solid #006837;padding-bottom:8px;margin-bottom:12px;'><img src='logo.png' style='width:65px;height:65px;object-fit:contain;'><h2 style='margin:4px 0;color:#006837;'>" + db.orgName + "</h2><small>تقرير التصفية المحاسبية الشامل</small></div>" + document.getElementById("auditBox").innerHTML;
+    window.print();
+  }
+
+  function addPayment() {
+    var a = +document.getElementById("payAmt").value || 0; if (a <= 0) return alert("أدخل مبلغاً");
+    db.paymentsToNmsf.unshift({ id: db.paymentsToNmsf.length + 1, d: new Date().toLocaleDateString("ar-SD"), amt: a, way: document.getElementById("payWay").value, ref: document.getElementById("payRef").value || "-", approved: false });
+    document.getElementById("payAmt").value = ""; sync();
+  }
+  function saveOrg() { db.orgName = document.getElementById("orgN").value.trim(); db.orgSub = document.getElementById("orgS").value.trim(); sync(); alert("تم الحفظ"); }
+  function saveUser() {
+    var u = document.getElementById("uName").value.trim(), p = document.getElementById("uPass").value.trim(), r = document.getElementById("uRole").value;
+    if (!u || !p) return; db.users.push({ u: u, p: p, role: r }); sync();
+  }
+
+  function render() {
+    renderReqs();
+    var totIn = db.inList.reduce(function(s, x) { return s + (x.totalCost || 0); }, 0);
+    var totPay = db.paymentsToNmsf.filter(function(x) { return x.approved; }).reduce(function(s, x) { return s + x.amt; }, 0);
+    document.getElementById("totCustody").textContent = totIn + " ج.س";
+    document.getElementById("totPaid").textContent = totPay + " ج.س";
+    document.getElementById("remCustody").textContent = (totIn - totPay) + " ج.س";
+
+    // النواقص المعلقة
+    var sw = document.getElementById("suspTableWrap"); sw.innerHTML = "";
+    var sTbl = createTbl(["رقم", "التاريخ", "الطلبية", "الدواء", "الكمية الناقصة", "القيمة المخصومة", "الحالة", "إجراء"], []);
+    db.suspendedShortages.forEach(function(sh) {
+      var tr = document.createElement("tr");
+      ["#" + sh.id, sh.date, "#" + sh.reqId, sh.itemName, sh.qty, sh.totalAmount + " ج.س", sh.status].forEach(function(v) { var td = document.createElement("td"); td.textContent = v; tr.appendChild(td); });
+      var tdB = document.createElement("td");
+      if (sh.status === "معلقة") {
+        var bRel = document.createElement("button"); bRel.type = "button"; bRel.className = "btn g"; bRel.style.padding = "3px 8px"; bRel.textContent = "🔓 تحرير للإمداد";
+        bRel.onclick = function() { releaseShortage(sh.id); }; tdB.appendChild(bRel);
+      } else { tdB.textContent = "محررة"; }
+      tr.appendChild(tdB); sTbl.appendChild(tr);
+    });
+    sw.appendChild(sTbl);
+
+    // التوريدات
+    var pw = document.getElementById("payTableWrap"); pw.innerHTML = "";
+    var pTbl = createTbl(["رقم", "التاريخ", "المبلغ", "الطريقة", "الإشعار", "الحالة", "إجراء"], []);
+    db.paymentsToNmsf.forEach(function(x) {
+      var tr = document.createElement("tr");
+      ["#" + x.id, x.d, x.amt, x.way, x.ref, x.approved ? "✅ معتمد" : "⏳ قيد المراجعة"].forEach(function(v) { var td = document.createElement("td"); td.textContent = v; tr.appendChild(td); });
+      var tdB = document.createElement("td");
+      if (!x.approved) {
+        var b1 = document.createElement("button"); b1.type = "button"; b1.className = "btn g"; b1.style.cssText = "padding:2px 7px;margin-left:4px;"; b1.textContent = "اعتماد";
+        b1.onclick = function() { x.approved = true; sync(); }; tdB.appendChild(b1);
+      }
+      var bx = document.createElement("button"); bx.type = "button"; bx.className = "btn r"; bx.style.padding = "2px 7px"; bx.textContent = "X";
+      bx.onclick = function() { db.paymentsToNmsf = db.paymentsToNmsf.filter(function(k) { return k.id !== x.id; }); sync(); };
+      tdB.appendChild(bx); tr.appendChild(tdB); pTbl.appendChild(tr);
+    });
+    pw.appendChild(pTbl);
+
+    // الورديات والمخالفات والمستخدمين
+    var stw = document.getElementById("settleTableWrap"); stw.innerHTML = "";
+    stw.appendChild(createTbl(["م", "التاريخ", "الوردية", "كاش", "بنكك", "الإجمالي", "الصيدلي"], db.shiftSettlements.map(function(s, i) { return [i + 1, s.date, s.shift, s.cash, s.bank, s.total, s.staff]; })));
+
+    var vw = document.getElementById("violTableWrap"); vw.innerHTML = "";
+    vw.appendChild(createTbl(["م", "التاريخ", "الصيدلي", "الملاحظة", "المسجل", "الفعلي", "الفارق"], db.violations.map(function(v, i) { return [i + 1, v.date, v.staff, v.item, v.officialPrice, v.soldPrice, v.diffTotal + " ج.س"]; })));
+
+    document.getElementById("orgN").value = db.orgName; document.getElementById("orgS").value = db.orgSub;
+    var uw = document.getElementById("usersTableWrap"); uw.innerHTML = "";
+    uw.appendChild(createTbl(["اليوزر", "كلمة السر", "الصفة"], db.users.map(function(u) { return [u.u, u.p, u.role]; })));
+  }
+
+  render();
+var _origApprove = approveAndPrintReq; approveAndPrintReq = function(id){ var r = db.pendingReqs.find(x=>x.id===id); if(r) r.items.forEach((it,i)=>{ var c=document.getElementById("c_"+id+"_"+i), s=document.getElementById("s_"+id+"_"+i); if(c && s) c.value = s.value; }); _origApprove(id); };
+  // كود الربط السحابي المجهز ببياناتك الخاصة (JSONBin.io)
+  var BIN_ID = "6b1fcb449ae09061bbadbde6";
+  var MASTER_KEY = "$2a$10$Cu9BM.AIEQsUwWGRj7e7Vug9x3yDIfUDmP5jpN1qUMRwnUerxYa/q";
+  var API_URL = "https://jsonbin.io" + BIN_ID;
+
+  function pullFromCloud() {
+    fetch(API_URL + "/latest", {
+      headers: { "X-Master-Key": MASTER_KEY }
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(res) {
+      var cloudData = res.record;
+      if (cloudData && cloudData.items && JSON.stringify(cloudData) !== JSON.stringify(db)) {
+        db = Object.assign(db, cloudData);
+        localStorage.setItem("nmsf_6parts", JSON.stringify(db));
+        if (typeof renderAll === "function") renderAll();
+        if (typeof render === "function") render();
+        if (typeof renderApprovedReqs === "function") renderApprovedReqs();
+      }
+    }).catch(function() {});
+  }
+  pullFromCloud();
+
+  var _origSave = typeof saveDB === "function" ? saveDB : sync;
+  function pushToCloud() {
+    fetch(API_URL, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Master-Key": MASTER_KEY
+      },
+      body: JSON.stringify(db)
+    }).catch(function() {});
+  }
+
+  if (typeof saveDB === "function") {
+    saveDB = function() { _origSave(); pushToCloud(); };
+  }
+  if (typeof sync === "function") {
+    sync = function() { _origSave(); pushToCloud(); };
+  }
+
+  setInterval(pullFromCloud, 6000);
+
+</script>
+</body>
+</html>
